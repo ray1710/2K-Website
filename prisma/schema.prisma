@@ -1,0 +1,16 @@
+// Prisma schema for the 2K Website. See CLAUDE.md for the
+// project's key decisions (order status states, credential
+// handling rules) before adding models here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// No models yet — the Order model (and any credential-storing
+// fields) should be designed in Plan Mode per CLAUDE.md's
+// Claude Code Workflow section, not scaffolded ahead of time.

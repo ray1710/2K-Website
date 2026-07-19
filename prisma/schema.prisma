@@ -1,7 +1,3 @@
-// Prisma schema for the 2K Website. See CLAUDE.md for the
-// project's key decisions (order status states, credential
-// handling rules) before adding models here.
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -11,6 +7,77 @@ datasource db {
   provider = "postgresql"
 }
 
-// No models yet — the Order model (and any credential-storing
-// fields) should be designed in Plan Mode per CLAUDE.md's
-// Claude Code Workflow section, not scaffolded ahead of time.
+enum OrderStatus {
+  pending_payment
+  payment_verified
+  in_progress
+  in_review
+  completed
+  payment_failed
+  cancelled
+  refund
+}
+
+enum PaymentMethod {
+  stripe_apple_pay
+  zelle
+  cashapp
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+}
+
+model Order {
+  id              String  @id @default(cuid())
+  orderNum        String  @unique
+  console         String
+  packageTier     String
+  position        String
+  price           Decimal @db.Decimal(10, 2)
+  turnaroundHours String
+  customerEmail   String
+  customerName    String?
+  accountInfo     String? @db.Text
+
+  paymentMethod       PaymentMethod
+  paymentStatus       PaymentStatus @default(pending)
+  stripePaymentIntent String?       @unique
+
+  status        OrderStatus @default(pending_payment)
+  statusHistory Json?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  auditLogs AuditLog[]
+
+  @@index([customerEmail])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  auditLogs AuditLog[]
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  orderId   String
+  adminId   String?
+  action    String
+  details   Json
+  timestamp DateTime @default(now())
+
+  adminUser AdminUser? @relation(fields: [adminId], references: [id])
+  order     Order      @relation(fields: [orderId], references: [id])
+}
